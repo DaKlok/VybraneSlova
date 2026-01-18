@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Precvičovanie Vybraných Slov</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        fredoka: ['Fredoka', 'sans-serif'],
+                        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+                    },
+                    animation: {
+                        'float': 'float 6s ease-in-out infinite',
+                        'fade-in-up': 'fadeInUp 0.5s ease-out forwards',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        },
+                        fadeInUp: {
+                            '0%': { opacity: '0', transform: 'translateY(20px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@300;400;600&family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        /* Glassmorphism utilities */
+        .glass {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .dark .glass {
+            background: rgba(17, 24, 39, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- ICONS ---
+        const Icons = {
+            BookOpen: ({ size = 24, className = "" }) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+            ),
+            Trophy: ({ size = 24, className = "" }) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path></svg>
+            ),
+            RefreshCw: ({ size = 24, className = "" }) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg>
+            ),
+            CheckCircle: ({ size = 24, className = "" }) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+            ),
+            XCircle: ({ size = 24, className = "" }) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+            ),
+            ArrowRight: ({ size = 24, className = "" }) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            ),
+            Moon: ({ size = 24, className = "" }) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+            ),
+            Sun: ({ size = 24, className = "" }) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+            ),
+            Palette: ({ size = 24, className = "" }) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.087 0-.86.637-1.587 1.536-1.587C19.69 16.5 22 14.19 22 12c0-5.5-4.5-10-10-10z"/></svg>
+            )
+        };
+
+        // --- ROZŠÍRENÉ DÁTA ---
+        const RAW_DATA = {
+            "B": [
+                { phrase: "b_vajú v Bystrici", answer: "ý", word: "bývajú" },
+                { phrase: "bývajú v B_strici", answer: "y", word: "Bystrici" },
+                { phrase: "dobré b_dlo", answer: "y", word: "bydlo (bývanie)" },
+                { phrase: "chorý b_k", answer: "ý", word: "býk" },
+                { phrase: "zb_točná hádka", answer: "y", word: "zbytočná" },
+                { phrase: "veľká b_tka", answer: "i", word: "bitka (biť)" },
+                { phrase: "skromné ob_dlie", answer: "y", word: "obydlie" },
+                { phrase: "zdravé ob_lniny", answer: "i", word: "obilniny" },
+                { phrase: "vydob_ť si miesto", answer: "y", word: "vydobyť" },
+                { phrase: "nový b_cykel", answer: "i", word: "bicykel" },
+                { phrase: "ob_sť mláku", answer: "í", word: "obísť" },
+                { phrase: "ab_ sa nepovedalo", answer: "y", word: "aby" },
+                { phrase: "tovar na odb_t", answer: "y", word: "odbyt" },
+                { phrase: "b_zón z prérie", answer: "i", word: "bizón" },
+                { phrase: "zázračná b_ľka", answer: "y", word: "byľka" },
+                { phrase: "zb_tý do krvi", answer: "i", word: "zbitý" },
+                { phrase: "horská b_strinka", answer: "y", word: "bystrinka" },
+                { phrase: "vyb_tý mobil", answer: "i", word: "vybitý" },
+                // Nové pridané slová
+                { phrase: "keby b_ chcel", answer: "y", word: "by" },
+                { phrase: "ab_ si vedel", answer: "y", word: "aby" },
+                { phrase: "suchá b_ľ", answer: "y", word: "byľ" },
+                { phrase: "b_strý zrak", answer: "y", word: "bystrý" },
+                { phrase: "Banská B_strica", answer: "y", word: "Bystrica" },
+                { phrase: "mesto B_tča", answer: "y", word: "Bytča" },
+                { phrase: "čím chceš b_ť", answer: "y", word: "byť (existovať)" },
+                { phrase: "drevený náb_tok", answer: "y", word: "nábytok" },
+                { phrase: "b_vať v dome", answer: "ý", word: "bývať" },
+                { phrase: "pekný b_t", answer: "y", word: "byt" },
+                { phrase: "trvalé b_dlisko", answer: "y", word: "bydlisko" },
+                { phrase: "skromný príb_tok", answer: "y", word: "príbytok" },
+                { phrase: "chovať dob_tok", answer: "y", word: "dobytok" },
+                { phrase: "biela kob_la", answer: "y", word: "kobyla" },
+                { phrase: "stará ob_čaj", answer: "y", word: "obyčaj" },
+                { phrase: "zúrivý b_k", answer: "ý", word: "býk" },
+                { phrase: "liečivá b_lina", answer: "y", word: "bylina" },
+                { phrase: "dob_ť hrad", answer: "y", word: "dobyť (zmocniť sa)" },
+                { phrase: "africký b_vol", answer: "y", word: "byvol" },
+                { phrase: "zvláštna b_tosť", answer: "y", word: "bytosť" },
+                { phrase: "b_valý spolužiak", answer: "ý", word: "bývalý" },
+                { phrase: "úb_tok síl", answer: "y", word: "úbytok" },
+                { phrase: "preb_tok tovaru", answer: "y", word: "prebytok" },
+                { phrase: "zb_točný strach", answer: "y", word: "zbytočný" }
+            ],
+            "M": [
+                { phrase: "nepošm_kni sa", answer: "y", word: "nepošmykni" },
+                { phrase: "m_lión ľudí", answer: "i", word: "milión" },
+                { phrase: "km_tal nohami", answer: "i", word: "kmital" },
+                { phrase: "hm_ri sa v tráve", answer: "ý", word: "hmýri" },
+                { phrase: "zapol žm_kačku", answer: "ý", word: "žmýkačku" },
+                { phrase: "dobrá m_šlienka", answer: "y", word: "myšlienka" },
+                { phrase: "spolužiak M_chal", answer: "i", word: "Michal" },
+                { phrase: "um_ umývadlo", answer: "y", word: "umy" },
+                { phrase: "umy um_vadlo", answer: "ý", word: "umývadlo" },
+                { phrase: "zober m_krofón", answer: "i", word: "mikrofón" },
+                { phrase: "m_kol sa od strachu", answer: "y", word: "mykol" },
+                { phrase: "zavoláme kom_nára", answer: "i", word: "kominára" },
+                { phrase: "m_ sme doma", answer: "y", word: "my (my všetci)" },
+                { phrase: "nem_slím na únavu", answer: "y", word: "nemyslím" },
+                { phrase: "idem na šm_kačku", answer: "ý", word: "šmýkačku" },
+                { phrase: "vyhoď pom_je", answer: "y", word: "pomyje" },
+                { phrase: "zm_ja je nebezpečná", answer: "i", word: "zmija" },
+                { phrase: "m_ska s ovocím", answer: "i", word: "miska" },
+                { phrase: "stal sa om_l", answer: "y", word: "omyl" },
+                { phrase: "bojím sa m_ši", answer: "y", word: "myši" },
+                { phrase: "zaplatil m_to", answer: "ý", word: "mýto" },
+                { phrase: "prešli priesm_kom", answer: "y", word: "priesmykom" },
+                { phrase: "m_há sa pred očami", answer: "i", word: "mihá" },
+                // Nové
+                { phrase: "m_kať plecom", answer: "y", word: "mykať" },
+                { phrase: "m_liť sa v počtoch", answer: "ý", word: "mýliť" },
+                { phrase: "m_slieť na iných", answer: "y", word: "myslieť" },
+                { phrase: "čistá m_seľ", answer: "y", word: "myseľ" },
+                { phrase: "um_vať si ruky", answer: "ý", word: "umývať" },
+                { phrase: "tekuté m_dlo", answer: "y", word: "mydlo" },
+                { phrase: "poľná m_š", answer: "y", word: "myš" },
+                { phrase: "otravný hm_z", answer: "y", word: "hmyz" },
+                { phrase: "ťažký priem_sel", answer: "y", word: "priemysel" },
+                { phrase: "rieka M_java", answer: "y", word: "Myjava" },
+                { phrase: "M_s Dobrej nádeje", answer: "y", word: "mys" },
+                { phrase: "zam_kať dvere", answer: "y", word: "zamykať" },
+                { phrase: "byť v pom_kove", answer: "y", word: "pomykov" },
+                { phrase: "dostať šm_k", answer: "y", word: "šmyk" },
+                { phrase: "nemá to zm_sel", answer: "y", word: "zmysel" }
+            ],
+            "P": [
+                { phrase: "tráp_lo ich svedomie", answer: "i", word: "trápilo" },
+                { phrase: "žije prep_chovo", answer: "y", word: "prepychovo" },
+                { phrase: "vyp_tal ju", answer: "ý", word: "vypýtal" },
+                { phrase: "p_skal na psa", answer: "í", word: "pískal" },
+                { phrase: "opravil kop_to", answer: "y", word: "kopyto" },
+                { phrase: "vošli do p_tvora", answer: "i", word: "pitvora" },
+                { phrase: "správal sa p_šne", answer: "y", word: "pyšne" },
+                { phrase: "olymp_áda v škole", answer: "i", word: "olympiáda" },
+                { phrase: "prežúval p_skom", answer: "y", word: "pyskom" },
+                { phrase: "všetko si zap_soval", answer: "i", word: "zapisoval" },
+                { phrase: "veľký dop_t", answer: "y", word: "dopyt" },
+                { phrase: "mňa sa nep_taj", answer: "ý", word: "nepýtaj" },
+                { phrase: "sedel v p_žame", answer: "y", word: "pyžame" },
+                { phrase: "policajt mal p_štoľ", answer: "i", word: "pištoľ" },
+                { phrase: "p_r v lese", answer: "ý", word: "pýr" },
+                { phrase: "p_ré a zelenina", answer: "y", word: "pyré" },
+                { phrase: "dostali p_škótu", answer: "i", word: "piškótu" },
+                { phrase: "páči sa mi op_ca", answer: "i", word: "opica" },
+                // Nové
+                { phrase: "veľká p_cha", answer: "ý", word: "pýcha" },
+                { phrase: "p_tať sa na cestu", answer: "ý", word: "pýtať" },
+                { phrase: "konské kop_to", answer: "y", word: "kopyto" },
+                { phrase: "žiť v prep_chu", answer: "y", word: "prepych" },
+                { phrase: "p_kať za vinu", answer: "y", word: "pykať" },
+                { phrase: "p_šiť sa cudzím perím", answer: "ý", word: "pýšiť" },
+                { phrase: "chytili p_tliaka", answer: "y", word: "pytliak" },
+                { phrase: "zap_riť sa v tvári", answer: "ý", word: "zapýriť" },
+                { phrase: "teplé p_žamo", answer: "y", word: "pyžamo" },
+                { phrase: "prišiel p_tač", answer: "y", word: "pytač" }
+            ],
+            "R": [
+                { phrase: "prameň vytr_skol", answer: "y", word: "vytryskol" },
+                { phrase: "kr_štáliky soli", answer: "y", word: "kryštáliky" },
+                { phrase: "r_sujeme výkres", answer: "y", word: "rysujeme" },
+                { phrase: "kr_ky pri ceste", answer: "í", word: "kríky" },
+                { phrase: "r_ha na dlážke", answer: "y", word: "ryha" },
+                { phrase: "veľký hur_kán", answer: "i", word: "hurikán" },
+                { phrase: "prať v kor_te", answer: "y", word: "koryte" },
+                { phrase: "skr_la šperky", answer: "y", word: "skryla" },
+                { phrase: "str_kov dom", answer: "ý", word: "strýkov" },
+                { phrase: "kr_štáľový luster", answer: "y", word: "kryštáľový" },
+                { phrase: "tr_zniť sa strachom", answer: "ý", word: "trýzniť" },
+                { phrase: "hr_by v lese", answer: "í", word: "hríby" },
+                { phrase: "r_žová kaša", answer: "y", word: "ryžová" },
+                { phrase: "never_l jej slovám", answer: "i", word: "neveril" },
+                { phrase: "šaty pre pr_ncezny", answer: "i", word: "princezny" },
+                { phrase: "r_pal do zeme", answer: "ý", word: "rýpal" },
+                { phrase: "r_bačka na rieke", answer: "y", word: "rybačka" },
+                { phrase: "br_ndzový koláč", answer: "y", word: "bryndza" },
+                { phrase: "známe mesto R_m", answer: "í", word: "Rím" },
+                { phrase: "r_dza slovenčina", answer: "ý", word: "rýdza" },
+                // Nové
+                { phrase: "morská r_ba", answer: "y", word: "ryba" },
+                { phrase: "r_chly vlak", answer: "ý", word: "rýchly" },
+                { phrase: "r_ť v záhrade", answer: "y", word: "ryť" },
+                { phrase: "hr_zť jablko", answer: "ý", word: "hrýzť" },
+                { phrase: "kr_ť si chrbát", answer: "y", word: "kryť" },
+                { phrase: "pomalá kor_tnačka", answer: "y", word: "korytnačka" },
+                { phrase: "jeleň začal r_čať", answer: "y", word: "ryčať" },
+                { phrase: "dusená r_ža", answer: "y", word: "ryža" },
+                { phrase: "r_s ostrovid", answer: "y", word: "rys" },
+                { phrase: "minerálka Kor_tnica", answer: "y", word: "Korytnica" },
+                { phrase: "našiel r_dzik", answer: "ý", word: "rýdzik" },
+                { phrase: "br_zgať blatom", answer: "ý", word: "brýzgať" },
+                { phrase: "odvážny r_tier", answer: "y", word: "rytier" },
+                { phrase: "básnický r_m", answer: "ý", word: "rým" },
+                { phrase: "ľadová kr_ha", answer: "y", word: "kryha" },
+                { phrase: "po_rv vetra", answer: "y", word: "poryv" },
+                { phrase: "úr_vok z knihy", answer: "y", word: "úryvok" },
+                { phrase: "rieka Tor_sa", answer: "y", word: "Torysa" },
+                { phrase: "r_šavý chlapec", answer: "y", word: "ryšavý" },
+                { phrase: "voda pr_šti", answer: "ý", word: "prýštiť" },
+                { phrase: "tr_sk lietadla", answer: "y", word: "trysk" },
+                { phrase: "kopať r_ľom", answer: "ý", word: "rýľ" },
+                { phrase: "tanečný r_tmus", answer: "y", word: "rytmus" }
+            ],
+            "S": [
+                { phrase: "krmivo pre s_korky", answer: "ý", word: "sýkorky" },
+                { phrase: "sneh sa s_pal", answer: "y", word: "sypal" },
+                { phrase: "hrad S_tno", answer: "i", word: "Sitno" },
+                { phrase: "nos_l vodu", answer: "i", word: "nosil" },
+                { phrase: "s_chravé počasie", answer: "y", word: "sychravé" },
+                { phrase: "s_novec na návšteve", answer: "y", word: "synovec" },
+                { phrase: "požiarna s_réna", answer: "i", word: "siréna" },
+                { phrase: "s_rôtky v záhrade", answer: "i", word: "sirôtky" },
+                { phrase: "videli sme s_sle", answer: "y", word: "sysle" },
+                { phrase: "bol to s_lák", answer: "i", word: "silák" },
+                { phrase: "rieka vys_chá", answer: "y", word: "vysychá" },
+                { phrase: "zvieratko zas_pelo", answer: "i", word: "zasipelo (zvuk)" },
+                { phrase: "pos_pal s_rom", answer: "y", word: "posypal" },
+                { phrase: "pos_pal s_rom", answer: "y", word: "syrom" },
+                { phrase: "s_kal od bolesti", answer: "y", word: "sykal" },
+                { phrase: "navštívil S_bír", answer: "i", word: "Sibír" },
+                { phrase: "s_novia a dcéry", answer: "y", word: "synovia" },
+                { phrase: "s_ty po obede", answer: "ý", word: "sýty" },
+                { phrase: "s_vé tričko", answer: "i", word: "sivé" },
+                // Nové
+                { phrase: "môj s_n", answer: "y", word: "syn" },
+                { phrase: "tvrdý s_r", answer: "y", word: "syr" },
+                { phrase: "s_pať múku", answer: "y", word: "sypať" },
+                { phrase: "s_seľ poľný", answer: "y", word: "syseľ" },
+                { phrase: "had začal s_čať", answer: "y", word: "syčať" },
+                { phrase: "dostať os_pky", answer: "ý", word: "osýpky" },
+                { phrase: "s_pký sneh", answer: "y", word: "sypký" }
+            ],
+            "V": [
+                { phrase: "v_r na strome", answer: "ý", word: "výr (sova)" },
+                { phrase: "voľný v_beh", answer: "ý", word: "výbeh" },
+                { phrase: "ráno sv_tá", answer: "i", word: "svitá" },
+                { phrase: "kv_li od bolesti", answer: "í", word: "kvíli" },
+                { phrase: "vaša v_sosť", answer: "ý", word: "výsosť" },
+                { phrase: "v_liezť na skalu", answer: "y", word: "vyliezť" },
+                { phrase: "spolužiak V_liam", answer: "i", word: "Viliam" },
+                { phrase: "prach v_ri", answer: "í", word: "víri (krúti sa)" },
+                { phrase: "v_počítal príklad", answer: "y", word: "vypočítal" },
+                { phrase: "nešiel v_ťah", answer: "ý", word: "výťah" },
+                { phrase: "v_živa pre deti", answer: "ý", word: "výživa" },
+                { phrase: "v_dím ďaleko", answer: "i", word: "vidím" },
+                { phrase: "kv_tnú kvety", answer: "i", word: "kvitnú" },
+                { phrase: "v_hral odmenu", answer: "y", word: "vyhral" },
+                { phrase: "unav_l sa", answer: "i", word: "unavil" },
+                { phrase: "deti v_skajú", answer: "ý", word: "výskajú" },
+                { phrase: "v_tam návštevu", answer: "í", word: "vítam" },
+                { phrase: "kováčova v_hňa", answer: "y", word: "vyhňa" },
+                { phrase: "v_šne v kompóte", answer: "i", word: "višne" },
+                // Nové
+                { phrase: "v_soký strom", answer: "y", word: "vysoký" },
+                { phrase: "starý zv_k", answer: "y", word: "zvyk" },
+                { phrase: "v_ a my", answer: "y", word: "vy" },
+                { phrase: "v_kať dospelým", answer: "y", word: "vykať" },
+                { phrase: "vlk začal v_ť", answer: "y", word: "vyť (vlk vyje)" },
+                { phrase: "pes v_žla", answer: "y", word: "vyžla" },
+                { phrase: "v_dra riečna", answer: "y", word: "vydra" },
+                { phrase: "zv_šok látky", answer: "y", word: "zvyšok" },
+                { phrase: "v_skyt húb", answer: "ý", word: "výskyt" },
+                { phrase: "školské v_učovanie", answer: "y", word: "vyučovanie" },
+                { phrase: "nahnevaný v_raz", answer: "ý", word: "výraz" },
+                { phrase: "v_rážka na ruke", answer: "y", word: "vyrážka" },
+                { phrase: "vedecký v_skum", answer: "ý", word: "výskum" },
+                { phrase: "v_stava psov", answer: "ý", word: "výstava" }
+            ],
+            "Z": [
+                { phrase: "slovenský jaz_k", answer: "y", word: "jazyk" },
+                { phrase: "naz_vať sa bratom", answer: "ý", word: "nazývať" },
+                { phrase: "oz_vať sa z lesa", answer: "ý", word: "ozývať" },
+                { phrase: "prez_vať kamaráta", answer: "ý", word: "prezývať" },
+                { phrase: "v_zývať na súboj", answer: "y", word: "vyzývať" },
+                { phrase: "poz_vať na oslavu", answer: "ý", word: "pozývať" },
+                { phrase: "vz_vať o pomoc", answer: "ý", word: "vzývať" },
+                { phrase: "cudzí jaz_k", answer: "y", word: "jazyk" },
+            ],
+            "L": [
+                { phrase: "lipové l_ko", answer: "y", word: "lyko" },
+                { phrase: "l_sý vrch", answer: "y", word: "lysý" },
+                { phrase: "svalnaté l_tko", answer: "ý", word: "lýtko" },
+                { phrase: "polievková l_žica", answer: "y", word: "lyžica" },
+                { phrase: "vodný ml_n", answer: "y", word: "mlyn" },
+                { phrase: "zemný pl_n", answer: "y", word: "plyn" },
+                { phrase: "pl_tký potok", answer: "y", word: "plytký" },
+                { phrase: "sl_chať zvesti", answer: "ý", word: "slýchať" },
+                { phrase: "nové l_že", answer: "y", word: "lyže" },
+                { phrase: "kráčať pomal_", answer: "y", word: "pomaly" },
+                { phrase: "jemný pl_š", answer: "y", word: "plyš" },
+                { phrase: "začalo sa bl_skať", answer: "ý", word: "blýskať sa" },
+                { phrase: "ticho vzl_kať", answer: "y", word: "vzlykať" },
+                { phrase: "hrať na l_re", answer: "ý", word: "lýra" },
+                { phrase: "ľúbostná l_rika", answer: "y", word: "lyrika" },
+                { phrase: "študovať na l_ceu", answer: "ý", word: "lýceum" },
+                { phrase: "opl_vať vtipom", answer: "ý", word: "oplývať" },
+                { phrase: "čas začal pl_núť", answer: "y", word: "plynúť" },
+                { phrase: "spl_vať s vodou", answer: "ý", word: "splývať" },
+                { phrase: "motor môže zl_hať", answer: "y", word: "zlyhať" }
+            ]
+        };
+
+        const CATEGORIES = ["B", "M", "P", "R", "S", "V", "Z", "L", "Mix"];
+
+        function App() {
+            const [currentCategory, setCurrentCategory] = useState(null);
+            const [questions, setQuestions] = useState([]);
+            const [currentIndex, setCurrentIndex] = useState(0);
+            const [score, setScore] = useState({ correct: 0, wrong: 0 });
+            const [showFeedback, setShowFeedback] = useState(false);
+            const [isCorrect, setIsCorrect] = useState(false);
+            const [isFinished, setIsFinished] = useState(false);
+            const [darkMode, setDarkMode] = useState(false);
+            const [theme, setTheme] = useState('modern'); // 'playful' or 'modern'
+
+            useEffect(() => {
+                if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                    setDarkMode(true);
+                }
+            }, []);
+
+            const toggleDarkMode = () => setDarkMode(!darkMode);
+            const toggleTheme = () => setTheme(prev => prev === 'playful' ? 'modern' : 'playful');
+
+            const startQuiz = (cat) => {
+                let pool = [];
+                if (cat === "Mix") {
+                    Object.values(RAW_DATA).forEach(arr => pool.push(...arr));
+                } else {
+                    pool = RAW_DATA[cat] || [];
+                }
+                
+                pool = pool.sort(() => Math.random() - 0.5);
+                
+                setQuestions(pool);
+                setCurrentCategory(cat);
+                setCurrentIndex(0);
+                setScore({ correct: 0, wrong: 0 });
+                setIsFinished(false);
+                setShowFeedback(false);
+            };
+
+            const handleAnswer = (ans) => {
+                if (showFeedback) return;
+                const currentQ = questions[currentIndex];
+                const correct = currentQ.answer === ans;
+                setIsCorrect(correct);
+                setShowFeedback(true);
+                setScore(prev => ({
+                    correct: prev.correct + (correct ? 1 : 0),
+                    wrong: prev.wrong + (correct ? 0 : 1)
+                }));
+            };
+
+            const nextQuestion = () => {
+                setShowFeedback(false);
+                if (currentIndex + 1 < questions.length) {
+                    setCurrentIndex(prev => prev + 1);
+                } else {
+                    setIsFinished(true);
+                }
+            };
+
+            const resetApp = () => {
+                setCurrentCategory(null);
+                setQuestions([]);
+            };
+
+            // --- STYLING LOGIC ---
+            const isModern = theme === 'modern';
+
+            const bgClass = isModern 
+                ? "bg-gradient-to-br from-indigo-100 via-purple-100 to-pink-100 dark:from-slate-900 dark:via-purple-950 dark:to-slate-900" 
+                : "bg-green-50 dark:bg-gray-900";
+
+            const containerClass = isModern
+                ? "glass rounded-2xl shadow-2xl border-white/20"
+                : "bg-white dark:bg-gray-800 rounded-3xl shadow-xl border-b-8 border-green-500 dark:border-green-700";
+            
+            const btnClass = (active) => isModern
+                ? `relative overflow-hidden transition-all duration-300 rounded-xl font-semibold backdrop-blur-sm
+                   ${active 
+                       ? "bg-white/40 dark:bg-white/10 text-white shadow-inner border border-white/30" 
+                       : "bg-white/60 dark:bg-gray-800/60 hover:bg-white/80 dark:hover:bg-gray-700/80 text-gray-800 dark:text-white shadow-lg hover:scale-105 border border-white/40 dark:border-white/5"}`
+                : `p-6 rounded-2xl text-2xl font-bold shadow-md transform transition-all hover:scale-105 active:scale-95 border-2 
+                   bg-white dark:bg-gray-700 text-green-700 dark:text-green-300 border-green-100 dark:border-gray-600 hover:bg-green-50 dark:hover:bg-gray-600 border-b-4`;
+
+            const fontClass = isModern ? "font-sans" : "font-fredoka";
+            const textHeading = isModern ? "text-transparent bg-clip-text bg-gradient-to-r from-violet-600 to-fuchsia-600 dark:from-violet-400 dark:to-fuchsia-400" : "text-green-700 dark:text-green-400";
+
+            const optionBtnClass = isModern
+                ? "aspect-square rounded-2xl text-3xl font-bold transition-all duration-300 shadow-lg hover:scale-110 hover:-translate-y-1 bg-white/80 dark:bg-gray-800/80 text-violet-600 dark:text-violet-300 border border-white/50 dark:border-white/10"
+                : "aspect-square rounded-2xl bg-blue-50 dark:bg-gray-700 text-blue-600 dark:text-blue-300 text-3xl font-bold border-2 border-blue-100 dark:border-gray-600 hover:border-blue-400 dark:hover:border-blue-500 hover:bg-blue-100 dark:hover:bg-gray-600 hover:scale-105 active:scale-95 shadow-sm";
+
+            return (
+                <div className={`${darkMode ? "dark" : ""} ${fontClass}`}>
+                    <div className={`min-h-screen transition-colors duration-500 flex flex-col ${bgClass} overflow-hidden relative`}>
+                        
+                        {/* Background Blobs for Modern Theme */}
+                        {isModern && (
+                            <div className="absolute inset-0 overflow-hidden pointer-events-none">
+                                <div className="absolute -top-20 -left-20 w-96 h-96 bg-purple-300/30 dark:bg-purple-900/20 rounded-full blur-3xl animate-float"></div>
+                                <div className="absolute top-40 right-0 w-72 h-72 bg-pink-300/30 dark:bg-pink-900/20 rounded-full blur-3xl animate-float" style={{animationDelay: '1s'}}></div>
+                                <div className="absolute bottom-0 left-20 w-80 h-80 bg-blue-300/30 dark:bg-blue-900/20 rounded-full blur-3xl animate-float" style={{animationDelay: '2s'}}></div>
+                            </div>
+                        )}
+
+                        {/* Controls */}
+                        <div className="absolute top-4 right-4 z-20 flex gap-2">
+                             <button 
+                                onClick={toggleTheme}
+                                className="p-3 rounded-full bg-white/80 dark:bg-gray-800/80 shadow-lg backdrop-blur text-purple-600 dark:text-purple-400 hover:scale-110 transition-transform"
+                                title="Zmeniť štýl"
+                            >
+                                <Icons.Palette size={24}/>
+                            </button>
+                            <button 
+                                onClick={toggleDarkMode}
+                                className="p-3 rounded-full bg-white/80 dark:bg-gray-800/80 shadow-lg backdrop-blur text-yellow-500 dark:text-yellow-300 hover:scale-110 transition-transform"
+                                title="Tmavý režim"
+                            >
+                                {darkMode ? <Icons.Sun size={24}/> : <Icons.Moon size={24}/>}
+                            </button>
+                        </div>
+
+                        {/* 1. Obrazovka výberu */}
+                        {!currentCategory && (
+                            <div className="flex-1 flex flex-col items-center justify-center p-4 z-10">
+                                <div className={`${containerClass} p-8 max-w-4xl w-full transition-all duration-500 animate-fade-in-up`}>
+                                    <h1 className={`text-4xl md:text-5xl font-bold text-center mb-4 flex items-center justify-center gap-3 ${textHeading}`}>
+                                        <Icons.BookOpen size={48} />
+                                        Vybrané slová
+                                    </h1>
+                                    <p className="text-center text-gray-600 dark:text-gray-300 mb-8 text-lg">
+                                        Precvič si i/í a y/ý v modernom šate.
+                                    </p>
+
+                                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                                        {CATEGORIES.map(cat => (
+                                            <button 
+                                                key={cat}
+                                                onClick={() => startQuiz(cat)}
+                                                className={`
+                                                    ${btnClass(false)}
+                                                    ${isModern ? "h-24 text-2xl" : ""}
+                                                    ${cat === "Mix" && !isModern ? "bg-purple-500 !text-white hover:bg-purple-600 border-purple-700 col-span-2 sm:col-span-3 md:col-span-1" : ""}
+                                                    ${cat === "Mix" && isModern ? "!bg-gradient-to-r from-violet-500 to-fuchsia-500 !text-white border-none" : ""}
+                                                `}
+                                            >
+                                                {cat}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* 2. Obrazovka výsledkov */}
+                        {isFinished && (
+                            <div className="flex-1 flex items-center justify-center p-4 z-10">
+                                <div className={`${containerClass} p-8 max-w-md w-full text-center transition-all duration-500 animate-fade-in-up`}>
+                                    <Icons.Trophy size={64} className="mx-auto text-yellow-400 mb-4 animate-bounce-short" />
+                                    <h2 className="text-3xl font-bold text-gray-800 dark:text-white mb-2">Dokončené!</h2>
+                                    <p className="text-xl text-gray-600 dark:text-gray-300 mb-6">
+                                        {Math.round((score.correct / questions.length) * 100) === 100 ? "Vynikajúce! Si majster!" : "Dobrá práca, len tak ďalej!"}
+                                    </p>
+                                    
+                                    <div className="bg-gray-50/50 dark:bg-gray-700/50 rounded-xl p-6 mb-8 transition-colors">
+                                        <div className={`text-4xl font-bold mb-2 ${isModern ? "text-violet-600 dark:text-violet-400" : "text-blue-600 dark:text-blue-400"}`}>
+                                            {score.correct} / {questions.length}
+                                        </div>
+                                        <div className="text-gray-500 dark:text-gray-400">Správne odpovede</div>
+                                    </div>
+
+                                    <div className="space-y-3">
+                                        <button onClick={() => startQuiz(currentCategory)} className={`w-full py-4 text-white rounded-xl font-bold text-lg shadow-md transition-all hover:scale-105 flex items-center justify-center gap-2 ${isModern ? "bg-gradient-to-r from-violet-500 to-fuchsia-500" : "bg-blue-500 hover:bg-blue-600"}`}>
+                                            <Icons.RefreshCw size={20} />
+                                            Skúsiť znova ({currentCategory})
+                                        </button>
+                                        <button onClick={resetApp} className="w-full py-4 bg-gray-200/80 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 rounded-xl font-bold text-lg transition-colors">
+                                            Iná kategória
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* 3. Obrazovka kvízu */}
+                        {currentCategory && !isFinished && (
+                            <div className="flex-1 flex flex-col items-center justify-center p-4 z-10">
+                                {/* Header */}
+                                <div className="w-full max-w-2xl flex justify-between items-center mb-6 font-semibold">
+                                    <button onClick={resetApp} className="text-gray-500 dark:text-gray-300 hover:text-red-500 dark:hover:text-red-400 transition-colors flex items-center gap-1 backdrop-blur-sm px-3 py-1 rounded-full">
+                                        <Icons.XCircle size={20} /> Odísť
+                                    </button>
+                                    <div className={`flex gap-4 text-lg backdrop-blur-sm px-4 py-2 rounded-full ${isModern ? "bg-white/30 dark:bg-black/30" : ""}`}>
+                                        <span className="text-green-600 dark:text-green-400 flex items-center gap-1"><Icons.CheckCircle size={20}/> {score.correct}</span>
+                                        <span className="text-red-500 dark:text-red-400 flex items-center gap-1"><Icons.XCircle size={20}/> {score.wrong}</span>
+                                    </div>
+                                </div>
+
+                                {/* Progress Bar */}
+                                <div className="w-full max-w-2xl bg-gray-200/50 dark:bg-gray-700/50 h-3 rounded-full mb-8 overflow-hidden backdrop-blur-sm">
+                                    <div 
+                                        className={`h-full transition-all duration-500 ease-out ${isModern ? "bg-gradient-to-r from-violet-500 to-fuchsia-500" : "bg-green-500"}`}
+                                        style={{ width: `${((currentIndex) / questions.length) * 100}%` }}
+                                    ></div>
+                                </div>
+
+                                {/* Kartička otázky */}
+                                <div className={`${containerClass} p-8 md:p-12 w-full max-w-2xl text-center relative overflow-hidden transition-all duration-500`}>
+                                    
+                                    <div className="mb-2 text-sm uppercase tracking-wider text-gray-400 dark:text-gray-500">Kategória: {currentCategory}</div>
+                                    
+                                    <h2 className="text-3xl md:text-5xl font-bold text-gray-800 dark:text-gray-100 mb-10 leading-relaxed break-words">
+                                        {questions[currentIndex].phrase.split('_')[0]}
+                                        <span className={`inline-block border-b-4 min-w-[50px] px-2 mx-1 transition-colors ${
+                                            isModern 
+                                            ? "border-violet-300 dark:border-violet-600 text-violet-600 dark:text-violet-300" 
+                                            : "border-gray-300 dark:border-gray-600 text-blue-600 dark:text-blue-400"
+                                        }`}>
+                                            {showFeedback 
+                                                ? (isCorrect 
+                                                    ? questions[currentIndex].answer 
+                                                    : <span className="text-red-500 dark:text-red-400">{questions[currentIndex].answer}</span>)
+                                                : "?"
+                                            }
+                                        </span>
+                                        {questions[currentIndex].phrase.split('_')[1]}
+                                    </h2>
+
+                                    {!showFeedback ? (
+                                        <div className="grid grid-cols-4 gap-4 max-w-md mx-auto">
+                                            {['i', 'í', 'y', 'ý'].map((opt) => (
+                                                <button
+                                                    key={opt}
+                                                    onClick={() => handleAnswer(opt)}
+                                                    className={optionBtnClass}
+                                                >
+                                                    {opt}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <div className="animate-fade-in-up">
+                                            <div className={`text-2xl font-bold mb-4 flex items-center justify-center gap-2 ${isCorrect ? 'text-green-600 dark:text-green-400' : 'text-red-500 dark:text-red-400'}`}>
+                                                {isCorrect ? <><Icons.CheckCircle /> Správne!</> : <><Icons.XCircle /> Chyba!</>}
+                                            </div>
+                                            <div className="text-gray-500 dark:text-gray-400 mb-8 text-lg">
+                                                Slovo: <span className="font-bold text-gray-800 dark:text-gray-200">{questions[currentIndex].word}</span>
+                                            </div>
+                                            <button 
+                                                autoFocus
+                                                onClick={nextQuestion}
+                                                className={`
+                                                    px-8 py-4 rounded-xl font-bold text-white text-xl shadow-lg transition-transform hover:scale-105 flex items-center justify-center gap-2 mx-auto w-full md:w-auto
+                                                    ${isModern 
+                                                        ? (isCorrect ? "bg-gradient-to-r from-green-500 to-emerald-600" : "bg-gradient-to-r from-red-500 to-rose-600")
+                                                        : (isCorrect ? 'bg-green-500 hover:bg-green-600' : 'bg-red-500 hover:bg-red-600')
+                                                    }
+                                                `}
+                                            >
+                                                Ďalej <Icons.ArrowRight size={24} />
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
